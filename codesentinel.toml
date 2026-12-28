@@ -1,0 +1,20 @@
+# Example firmware policy. Activate explicitly with --config codesentinel.toml.
+[scan]
+extensions = [".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".inl"]
+max_file_bytes = 2097152
+fail_on = "error"
+
+[rules]
+CS001 = "error"
+CS002 = "error"
+CS003 = "warning"
+CS004 = "warning"
+CS005 = "error"
+CS006 = "warning"
+
+[[architecture]]
+id = "ARCH001"
+paths = ["src/app/*"]
+forbidden_includes = ["drivers/internal/*", "hal/private/*"]
+severity = "error"
+message = "Application layer must use public hardware interfaces."

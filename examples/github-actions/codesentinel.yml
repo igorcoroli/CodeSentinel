@@ -1,0 +1,42 @@
+# Template for a consumer repository. Copy to .github/workflows/.
+# Supply a trusted, version-pinned wheel and policy at the paths below.
+name: CodeSentinel quality gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sentinel:
+    runs-on: ubuntu-latest
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Retrieve gate artifacts from the trusted base commit
+        run: |
+          set -eu
+          git show "$BASE_SHA:.ci/tools/codesentinel-0.1.0-py3-none-any.whl" > "$RUNNER_TEMP/codesentinel-0.1.0-py3-none-any.whl"
+          git show "$BASE_SHA:codesentinel.toml" > "$RUNNER_TEMP/codesentinel.toml"
+          python -m pip install --no-index "$RUNNER_TEMP/codesentinel-0.1.0-py3-none-any.whl"
+      - name: Evaluate changes introduced by the pull request
+        run: |
+          set -eu
+          merge_base="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
+          codesentinel scan --base "$merge_base" --head "$HEAD_SHA" \
+            --config "$RUNNER_TEMP/codesentinel.toml" --format json > codesentinel-report.json
+      - name: Retain scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codesentinel-report
+          path: codesentinel-report.json
+          if-no-files-found: ignore

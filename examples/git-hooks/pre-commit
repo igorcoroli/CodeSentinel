@@ -1,0 +1,5 @@
+#!/bin/sh
+# Install CodeSentinel in a trusted environment before enabling this hook.
+set -eu
+repo_root="$(git rev-parse --show-toplevel)"
+exec codesentinel scan --repo "$repo_root" --staged --config "$repo_root/codesentinel.toml"
